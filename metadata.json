@@ -1,0 +1,8 @@
+{
+  "name": "نظام المبيعات والخزينة (FarmAccounts)",
+  "description": "نظام كشف حساب العملاء وتنظيم الأعمال والمبيعات والمشتريات والخزينة",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

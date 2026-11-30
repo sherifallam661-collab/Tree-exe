@@ -1,0 +1,82 @@
+name: Build FarmAccounts Windows EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build 100% Offline Ultra-Light FarmAccounts.exe (~850 KB)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+
+          function Compress-GZipFile([string]$inFile, [string]$outFile) {
+            $bytes = [System.IO.File]::ReadAllBytes($inFile)
+            $outStream = [System.IO.File]::Create($outFile)
+            $gzip = New-Object System.IO.Compression.GZipStream($outStream, [System.IO.Compression.CompressionLevel]::Optimal)
+            $gzip.Write($bytes, 0, $bytes.Length)
+            $gzip.Close()
+            $outStream.Close()
+          }
+
+          foreach ($reqFile in @("FarmAccountsLite.cs", "app.html", "app_icon.ico")) {
+            if (!(Test-Path $reqFile)) {
+              throw "Required build file missing: $reqFile"
+            }
+          }
+
+          # Download sql.js engine during build so FarmAccounts.exe works 100% offline from first launch!
+          Invoke-WebRequest -Uri "https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js" -OutFile "sql-wasm.js"
+          Invoke-WebRequest -Uri "https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.wasm" -OutFile "sql-wasm.wasm"
+
+          Compress-GZipFile "app.html" "app.html.gz"
+          Compress-GZipFile "sql-wasm.js" "sql-wasm.js.gz"
+          Compress-GZipFile "sql-wasm.wasm" "sql-wasm.wasm.gz"
+
+          $csc = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /optimize+ /target:winexe /codepage:65001 /utf8output `
+            /reference:System.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll `
+            /win32icon:app_icon.ico `
+            /resource:app.html.gz,app.html.gz `
+            /resource:app_icon.ico,app_icon.ico `
+            /resource:sql-wasm.js.gz,sql-wasm.js.gz `
+            /resource:sql-wasm.wasm.gz,sql-wasm.wasm.gz `
+            /out:dist\FarmAccounts.exe `
+            FarmAccountsLite.cs
+
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path "dist/FarmAccounts.exe")) {
+            throw "FarmAccounts.exe was not generated! (exit code: $LASTEXITCODE)"
+          }
+          $hc = Start-Process -FilePath ".\dist\FarmAccounts.exe" -ArgumentList "--health-check" -Wait -PassThru
+          if ($hc.ExitCode -ne 0) {
+            throw "FarmAccounts.exe health check failed! (exit code: $($hc.ExitCode))"
+          }
+          Get-Item "dist/FarmAccounts.exe" | Format-List Name, Length
+
+      - name: Publish FarmAccounts.exe to Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "v41-$($env:GITHUB_RUN_NUMBER)"
+          gh release create $tag "dist/FarmAccounts.exe" `
+            --title "FarmAccounts Windows EXE - 100% Offline ($tag)" `
+            --notes "Ultra-light single-file FarmAccounts.exe with embedded SQLite engine (sql.js), interactive Sales & Purchases form, official icon, OneDrive save/restore, and server-side Gemini assistant support."
+
+      - name: Upload FarmAccounts.exe Artifact (Optional)
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: FarmAccounts-Windows-EXE
+          path: dist/FarmAccounts.exe
+          retention-days: 5

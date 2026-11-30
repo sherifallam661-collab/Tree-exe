@@ -1,11 +1,16 @@
-<div align="center">
+# نظام كشف حساب العملاء وتنظيم الأعمال — بناء ملف EXE واحد مستقل (GitHub Actions)
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+هذه الحزمة تبني لك ملف **`FarmAccounts.exe` واحد جاهز ومستقل تماماً** (بدون نافذة دوس وبدون أي ملفات بجانبه وبدون تثبيت Python) عبر **GitHub Actions** خلال أقل من دقيقة.
 
-  <h1>Built with AI Studio</h2>
+## خطوات البناء والتحميل (4 خطوات فقط)
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+1. أنشئ مستودعاً جديداً على GitHub (مثلاً: `FarmAccounts-EXE`).
+2. فكّ الضغط عن الملف المضغوط وارفع **جميع محتوياته** (بما في ذلك مجلد `.github/workflows/build-windows-exe.yml` وملفات `desktop_app.py` و `app.html` و `app_icon.ico` و `schema.sql`).
+3. افتح تبويب **Actions** في المستودع؛ سيبدأ البناء تلقائياً (أو اضغط **Build FarmAccounts Windows EXE ← Run workflow**).
+4. بعد انتهاء البناء (حوالي 45 ثانية)، افتح المهمة المكتملة وانزل إلى **Artifacts** وحمّل **`FarmAccounts-Windows-EXE`** لتحصل على ملف **`FarmAccounts.exe`** الجاهز!
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## مميزات `FarmAccounts.exe` الناتج
 
-</div>
+- **ملف واحد فقط:** ضعه مباشرة على سطح المكتب واضغط عليه ضغطتين ليفتح في نافذة برنامج مستقلة بدون نافذة دوس سوداء.
+- **حفظ مباشر لقاعدة SQLite (`.db`) على أي مسار في جهازك:** من قائمة **💾 النسخ الاحتياطي ← 📁 تحديد مكان حفظ قاعدة البيانات (.db) على الجهاز** اختر أي مجلد واسم ملف `.db`، وسيحفظ التطبيق عليه مباشرة وتلقائياً بدون قيود المتصفح.
+- **حفظ واستعادة `.db` على Google Drive:** متوفرة كخيار إضافي داخل قائمة **💾 النسخ الاحتياطي** (حدّث ملف `Code.gs` المرفق في Google Apps Script لتفعيلها).
